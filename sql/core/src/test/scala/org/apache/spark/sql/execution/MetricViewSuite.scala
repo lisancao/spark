@@ -395,8 +395,31 @@ abstract class MetricViewSuite extends QueryTest {
     val metricView = MetricView(
       "0.1", AssetSource(testTableName), None, testMetricViewColumns)
     withMetricView(testMetricViewName, metricView) {
-      intercept[Exception] {
-        sql("SELECT * FROM test_metric_view").collect()
+      checkError(
+        exception = intercept[AnalysisException] {
+          sql("SELECT * FROM test_metric_view").collect()
+        },
+        condition = "UNSUPPORTED_METRIC_VIEW_USAGE.QUERY_WITHOUT_AGGREGATION",
+        parameters = Map("viewName" -> ".*`test_metric_view`"),
+        matchPVals = true)
+    }
+  }
+
+  test("test dimension-only query without GROUP BY should fail") {
+    val metricView = MetricView(
+      "0.1", AssetSource(testTableName), None, testMetricViewColumns)
+    withMetricView(testMetricViewName, metricView) {
+      Seq(
+        "SELECT region_upper FROM test_metric_view",
+        "SELECT region_upper FROM test_metric_view WHERE product = 'product_1'"
+      ).foreach { query =>
+        checkError(
+          exception = intercept[AnalysisException] {
+            sql(query).collect()
+          },
+          condition = "UNSUPPORTED_METRIC_VIEW_USAGE.QUERY_WITHOUT_AGGREGATION",
+          parameters = Map("viewName" -> ".*`test_metric_view`"),
+          matchPVals = true)
       }
     }
   }

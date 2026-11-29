@@ -10523,6 +10523,19 @@
     },
     "sqlState" : "42K0E"
   },
+  "UNSUPPORTED_METRIC_VIEW_USAGE" : {
+    "message" : [
+      "Unsupported metric view usage."
+    ],
+    "subClass" : {
+      "QUERY_WITHOUT_AGGREGATION" : {
+        "message" : [
+          "The query reads the metric view <viewName> without an aggregation. Use measure(...) on its measure columns, or GROUP BY its dimension columns."
+        ]
+      }
+    },
+    "sqlState" : "0A000"
+  },
   "UNSUPPORTED_OPERATION_FOR_CONTINUOUS_MEMORY_SINK" : {
     "message" : [
       "The operation <operation> is not supported for ContinuousMemorySink."

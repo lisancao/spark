@@ -55,6 +55,7 @@ class SparkPlanner(val session: SparkSession, val experimentalMethods: Experimen
       InMemoryScans ::
       SparkScripts ::
       Pipelines ::
+      MetricViews ::
       BasicOperators ::
       // Need to be here since users can specify withWatermark in stateless streaming query.
       EventTimeWatermarkStrategy :: Nil)

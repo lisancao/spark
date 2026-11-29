@@ -51,6 +51,7 @@ import org.apache.spark.sql.execution.streaming.operators.stateful.transformwith
 import org.apache.spark.sql.execution.streaming.runtime.{StreamingExecutionRelation, StreamingRelation, StreamingRelationExec}
 import org.apache.spark.sql.execution.streaming.sources.MemoryPlan
 import org.apache.spark.sql.internal.SQLConf
+import org.apache.spark.sql.metricview.logical.MetricViewPlaceholder
 import org.apache.spark.sql.streaming.OutputMode
 
 /**
@@ -966,6 +967,21 @@ abstract class SparkStrategies extends QueryPlanner[SparkPlan] {
           _: CreateStreamingTableAutoCdc =>
         throw QueryCompilationErrors.unsupportedCreatePipelineDatasetQueryExecutionError(
             pipelineDatasetType = "STREAMING TABLE")
+      case _ => Nil
+    }
+  }
+
+  /**
+   * `ResolveMetricView` rewrites a read of a metric view only when the read sits under an
+   * aggregation (`measure(...)` or `GROUP BY`). Any other read keeps its `MetricViewPlaceholder`,
+   * which has no physical plan. Such a plan can still be analyzed, e.g. `spark.table(...)` on a
+   * metric view before a `groupBy`, so it is rejected here, when it is planned for execution.
+   */
+  object MetricViews extends Strategy {
+    def apply(plan: LogicalPlan): Seq[SparkPlan] = plan match {
+      case m: MetricViewPlaceholder if !m.isCreate =>
+        throw QueryCompilationErrors.metricViewQueryWithoutAggregationError(
+          m.metadata.identifier)
       case _ => Nil
     }
   }
